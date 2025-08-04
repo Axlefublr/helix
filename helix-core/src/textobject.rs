@@ -350,18 +350,24 @@ pub fn textobject_treesitter(
     object_name: &str,
     syntax: &Syntax,
     loader: &syntax::Loader,
-    _count: usize,
+    count: usize,
 ) -> Range {
     let byte_pos = slice.char_to_byte(range.cursor(slice));
     let get_range = move || -> Option<Range> {
         let capture_name = format!("{}.{}", object_name, textobject); // eg. function.inner
-        let node =
-            textobject_layers(syntax, loader, byte_pos as u32).find_map(|(query, root)| {
-                query
-                    .capture_nodes(&capture_name, &root, slice)?
+        let node = textobject_layers(syntax, loader, byte_pos as u32)
+            .flat_map(|(query, root)| {
+                let mut the: Vec<_> = query
+                    .capture_nodes(&capture_name, &root, slice)
+                    .into_iter()
+                    .flatten()
                     .filter(|node| node.byte_range().contains(&byte_pos))
-                    .min_by_key(|node| node.byte_range().len())
-            })?;
+                    .collect();
+                the.sort_by_key(|node| node.byte_range().len());
+                the.dedup_by_key(|node| node.byte_range());
+                the
+            })
+            .nth(count.saturating_sub(1))?;
 
         let len = slice.len_bytes();
         let start_byte = node.start_byte();
