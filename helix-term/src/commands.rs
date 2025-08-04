@@ -6319,14 +6319,21 @@ fn select_textobject(cx: &mut Context, objtype: textobject::TextObject) {
                 let loader = editor.syn_loader.load();
                 let text = doc.text().slice(..);
 
-                let textobject_treesitter = |obj_name: &str, range: Range| -> Range {
-                    let Some(syntax) = doc.syntax() else {
-                        return range;
+                let textobject_treesitter =
+                    |obj_name: &str, range: Range, add_count: usize| -> Range {
+                        let Some(syntax) = doc.syntax() else {
+                            return range;
+                        };
+                        textobject::textobject_treesitter(
+                            text,
+                            range,
+                            objtype,
+                            obj_name,
+                            syntax,
+                            &loader,
+                            count + add_count,
+                        )
                     };
-                    textobject::textobject_treesitter(
-                        text, range, objtype, obj_name, syntax, &loader, count,
-                    )
-                };
 
                 if ch == 'g' && doc.diff_handle().is_none() {
                     editor.set_status("Diff is not available in current buffer");
@@ -6349,23 +6356,23 @@ fn select_textobject(cx: &mut Context, objtype: textobject::TextObject) {
                     Range::new(start, end).with_direction(range.direction())
                 };
 
-                let selection = doc.selection(view.id).clone().transform(|range| {
+                let transform_closure = |range, add_count| {
                     match ch {
                         'W' => textobject::textobject_word(text, range, objtype, count, false),
                         'Q' => textobject::textobject_word(text, range, objtype, count, true),
-                        'S' => textobject_treesitter("class", range),
-                        'F' => textobject_treesitter("function", range),
-                        'A' => textobject_treesitter("parameter", range),
-                        'R' => textobject_treesitter("comment", range),
-                        'E' => textobject_treesitter("test", range),
-                        'D' => textobject_treesitter("entry", range),
-                        'C' => textobject_treesitter("xml-element", range),
+                        'S' => textobject_treesitter("class", range, add_count),
+                        'F' => textobject_treesitter("function", range, add_count),
+                        'A' => textobject_treesitter("parameter", range, add_count),
+                        'R' => textobject_treesitter("comment", range, add_count),
+                        'E' => textobject_treesitter("test", range, add_count),
+                        'D' => textobject_treesitter("entry", range, add_count),
+                        'C' => textobject_treesitter("xml-element", range, add_count),
                         'l' => textobject::textobject_paragraph(text, range, objtype, count),
                         ';' => textobject::textobject_indentation_level(
                             text,
                             range,
                             objtype,
-                            count,
+                            count + add_count,
                             doc.indent_width(),
                             doc.tab_width(),
                         ),
@@ -6384,12 +6391,33 @@ fn select_textobject(cx: &mut Context, objtype: textobject::TextObject) {
                             range,
                             objtype,
                             ch,
-                            count,
+                            count + add_count,
                         ),
                         _ => range,
                     }
-                });
-                doc.set_selection(view.id, selection);
+                };
+
+                let canon_selection = doc.selection(view.id);
+                let new_selection = canon_selection
+                    .clone()
+                    .transform(|range| transform_closure(range, 0));
+
+                if new_selection.clone().normalize_direction()
+                    != canon_selection.clone().normalize_direction()
+                {
+                    doc.set_selection(view.id, new_selection);
+                    return;
+                }
+
+                let new_selection = canon_selection
+                    .clone()
+                    .transform(|range| transform_closure(range, 1));
+
+                if new_selection.clone().normalize_direction()
+                    != canon_selection.clone().normalize_direction()
+                {
+                    doc.set_selection(view.id, new_selection);
+                }
             };
             cx.editor.apply_motion(textobject);
         }
