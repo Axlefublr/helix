@@ -383,6 +383,7 @@ impl MappableCommand {
         search_selection_detect_word_boundaries, "Use current selection as the search pattern, automatically wrapping with `\\b` on word boundaries",
         make_search_word_bounded, "Modify current search to make it word bounded",
         global_search, "Global search in workspace folder",
+        local_search, "Search current buffer's lines",
         extend_line, "Select current line, if already selected, extend to another line based on the anchor",
         extend_line_below, "Select current line, if already selected, extend to next line",
         extend_line_above, "Select current line, if already selected, extend to previous line",
@@ -2892,6 +2893,96 @@ pub(crate) fn global_search_picker(
 pub(crate) fn global_search_impl(cx: &mut Context, search_root: PathBuf) {
     let reg = cx.register.unwrap_or('/');
     let picker = global_search_picker(cx.editor, search_root, reg);
+    cx.push_layer(Box::new(overlaid(picker)));
+}
+
+
+fn local_search(cx: &mut Context) {
+    struct LineItem {
+        document_id: DocumentId,
+        line_index: usize,
+        line_start: usize,
+        line_end: usize,
+    }
+
+    let doc = doc!(cx.editor);
+    let doc_id = doc.id();
+    let text = doc.text();
+    let contents = text.to_owned();
+
+    let columns = [PickerColumn::new("", |item: &LineItem, contents: &Rope| {
+        Cell::from(Spans::from(vec![Span::raw(
+            contents.slice(item.line_start..item.line_end),
+        )]))
+    })];
+
+    let picker = Picker::new(
+        columns,
+        0, // contents
+        [],
+        contents,
+        move |cx, item, action| {
+            let doc = doc_mut!(cx.editor, &item.document_id);
+            let view = view_mut!(cx.editor);
+
+            if item.line_index >= doc.text().len_lines() {
+                cx.editor.set_error(
+                    "The line you jumped to does not exist anymore because the file has changed.",
+                );
+                return;
+            }
+
+            doc.set_selection(view.id, Selection::single(item.line_end, item.line_start));
+            if action.align_view(view, item.document_id) {
+                align_view(doc, view, Align::Center);
+            }
+        },
+    )
+    .with_preview(|_editor, item| {
+        Some((
+            item.document_id.into(),
+            Some((item.line_index, item.line_index)),
+        ))
+    })
+    .substringful_matching()
+    .truncate_start(false);
+
+    let injector = picker.injector();
+    let mut running = 0;
+    for (line_index, line) in text.lines().enumerate() {
+        let len = line.len_chars();
+        if line.bytes().all(|byte| byte.is_ascii_whitespace()) {
+            running += len;
+            continue;
+        }
+
+        let leading_whitespaces = line
+            .bytes()
+            .take_while(|byte| byte.is_ascii_whitespace())
+            .count();
+        let trailing_whitespaces = line
+            .bytes_at(line.len_bytes())
+            .reversed()
+            .take_while(|byte| byte.is_ascii_whitespace())
+            .count();
+
+        let line_start = running + leading_whitespaces;
+        let line_end = running + len - trailing_whitespaces;
+        running += len;
+
+        if injector
+            .push(LineItem {
+                document_id: doc_id,
+                line_index,
+                line_start,
+                line_end,
+            })
+            .is_err()
+        {
+            break;
+        };
+    }
+
     cx.push_layer(Box::new(overlaid(picker)));
 }
 
