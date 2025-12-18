@@ -6429,20 +6429,19 @@ fn select_textobject(cx: &mut Context, objtype: textobject::TextObject) {
         _ => return,
     };
     let help_text = [
-        ("w", "Word"),
-        ("W", "WORD"),
-        ("p", "Paragraph"),
-        ("t", "Type definition (tree-sitter)"),
-        ("f", "Function (tree-sitter)"),
-        ("a", "Argument/parameter (tree-sitter)"),
-        ("c", "Comment (tree-sitter)"),
-        ("T", "Test (tree-sitter)"),
-        ("e", "Data structure entry (tree-sitter)"),
-        ("m", "Closest surrounding pair (tree-sitter)"),
-        ("i", "Indentation"),
+        ("Q", "WORD"),
+        ("W", "Word"),
+        ("E", "Test 󰌪"),
+        ("R", "Comment 󰌪"),
+        ("A", "Argument 󰌪"),
+        ("S", "Class 󰌪"),
+        ("D", "Entry 󰌪"),
+        ("F", "Function 󰌪"),
+        ("C", "Tag 󰌪"),
+        ("m", "Pair 󰌪"),
         ("g", "Change"),
-        ("x", "(X)HTML element (tree-sitter)"),
-        (" ", "... or any character acting as a pair"),
+        ("l", "Paragraph"),
+        (";", "Indentation"),
     ];
 
     cx.editor.autoinfo = Some(Info::new(title, &help_text));
