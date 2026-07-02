@@ -46,7 +46,7 @@ use helix_core::{
 };
 use helix_view::{
     editor::Action,
-    graphics::{CursorKind, Margin, Modifier, Rect},
+    graphics::{CursorKind, Modifier, Rect},
     theme::Style,
     view::ViewPosition,
     Document, DocumentId, Editor,
@@ -739,7 +739,7 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
         let background = cx.editor.theme.get("ui.background");
         surface.clear_with(area, background);
 
-        const BLOCK: Block<'_> = Block::bordered();
+        const BLOCK: Block<'_> = Block::new();
 
         // calculate the inner area inside the box
         let inner = BLOCK.inner(area);
@@ -759,14 +759,14 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
             snapshot.item_count(),
         );
 
-        let area = inner.clip_left(1).with_height(1);
-        let line_area = area.clip_right(count.len() as u16 + 1);
+        let area = inner.with_height(1);
+        let line_area = area.clip_right(count.len() as u16);
 
         // render the prompt first since it will clear its background
         self.prompt.render(line_area, surface, cx);
 
         surface.set_stringn(
-            (area.x + area.width).saturating_sub(count.len() as u16 + 1),
+            (area.x + area.width).saturating_sub(count.len() as u16),
             area.y,
             &count,
             (count.len()).min(area.width as usize),
@@ -918,7 +918,7 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
         let mut table = Table::new(options)
             .style(text_style)
             .highlight_style(selected)
-            .highlight_symbol(" > ")
+            // .highlight_symbol(" > ")
             .column_spacing(1)
             .widths(&self.widths);
 
@@ -960,7 +960,13 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
         );
     }
 
-    fn render_preview(&mut self, area: Rect, surface: &mut Surface, cx: &mut Context) {
+    fn render_preview(
+        &mut self,
+        area: Rect,
+        surface: &mut Surface,
+        cx: &mut Context,
+        stacked_preview: bool,
+    ) {
         // -- Render the frame:
         // clear area
         let background = cx.editor.theme.get("ui.background");
@@ -968,14 +974,16 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
         let directory = cx.editor.theme.get("ui.text.directory");
         surface.clear_with(area, background);
 
-        const BLOCK: Block<'_> = Block::bordered();
+        let block: Block<'_> = if stacked_preview {
+            Block::border_bottom()
+        } else {
+            Block::border_left()
+        };
 
         // calculate the inner area inside the box
-        let inner = BLOCK.inner(area);
+        let inner = block.inner(area);
         // 1 column gap on either side
-        let margin = Margin::horizontal(1);
-        let inner = inner.inner(margin);
-        BLOCK.render(area, surface);
+        block.render(area, surface);
 
         if let Some((preview, range)) = self.get_preview(cx.editor) {
             let doc = match preview.document() {
@@ -1105,7 +1113,7 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
 }
 
 impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Picker<I, D> {
-    fn layout(&self, area: Rect) -> (Rect, Option<Rect>) {
+    fn layout(&self, area: Rect) -> (Rect, Option<Rect>, bool) {
         // +---------+ +---------+    +---------+
         // |prompt   | |preview  |    |preview  |
         // +---------+ |         |    |         |
@@ -1115,8 +1123,9 @@ impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Picker<I, D> {
         //                            +---------+
         //                            |picker   |
         //                            +---------+
+        let mut stacked_preview = false;
         if !self.show_preview || self.file_fn.is_none() {
-            return (area, None);
+            return (area, None, stacked_preview);
         }
         let fits_beside = area.width > MIN_AREA_WIDTH_FOR_PREVIEW;
         let fits_stacked = area.height >= MIN_AREA_HEIGHT_FOR_STACKED_PREVIEW;
@@ -1131,19 +1140,19 @@ impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Picker<I, D> {
             )
         } else if fits_beside {
             let picker = area.with_width(area.width / 2);
-            (picker, Some(area.clip_left(picker.width)))
+            (picker, Some(area.clip_left(picker.width)), stacked_preview)
         } else {
-            (area, None)
+            (area, None, stacked_preview)
         }
     }
 }
 
 impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Component for Picker<I, D> {
     fn render(&mut self, area: Rect, surface: &mut Surface, cx: &mut Context) {
-        let (picker_area, preview_area) = self.layout(area);
+        let (picker_area, preview_area, stacked_preview) = self.layout(area);
         self.render_picker(picker_area, surface, cx);
         if let Some(preview_area) = preview_area {
-            self.render_preview(preview_area, surface, cx);
+            self.render_preview(preview_area, surface, cx, stacked_preview);
         }
     }
 
@@ -1329,17 +1338,14 @@ impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Component for Picker<I,
     }
 
     fn cursor(&self, area: Rect, editor: &Editor) -> (Option<Position>, CursorKind) {
-        let (picker_area, _) = self.layout(area);
-        let area = Block::bordered()
-            .inner(picker_area)
-            .clip_left(1)
-            .with_height(1);
+        let (picker_area, _, _) = self.layout(area);
+        let area = picker_area.with_height(1);
 
         self.prompt.cursor(area, editor)
     }
 
     fn required_size(&mut self, (width, height): (u16, u16)) -> Option<(u16, u16)> {
-        let (picker_area, _) = self.layout(Rect::new(0, 0, width, height));
+        let (picker_area, _, _) = self.layout(Rect::new(0, 0, width, height));
         self.completion_height = picker_area.height.saturating_sub(4 + self.header_height());
         Some((width, height))
     }
