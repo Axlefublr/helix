@@ -5825,7 +5825,10 @@ fn shrink_selection(cx: &mut Context) {
         let current_selection = doc.selection(view.id);
         // try to restore previous selection unless stale
         if let Some((key, prev_selection)) = view.object_selections.pop() {
-            if key == (doc.id(), doc.version()) && current_selection.contains(&prev_selection) {
+            if key == (doc.id(), doc.version())
+                && current_selection.contains(&prev_selection)
+                && editor.mode != helix_view::document::Mode::Select
+            {
                 doc.set_selection(view.id, prev_selection);
                 return;
             } else {
