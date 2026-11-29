@@ -644,6 +644,7 @@ impl MappableCommand {
         dap_enable_exceptions, "Enable exception breakpoints",
         dap_disable_exceptions, "Disable exception breakpoints",
         shell_run_command, "Run a shell command",
+        shell_run_command_buffer, "Run a shell command, put its output into a scratch buffer",
         shell_pipe, "Pipe selections through shell command",
         shell_pipe_to, "Pipe selections into shell command ignoring output",
         shell_insert_output, "Insert shell command output before selections",
@@ -8559,6 +8560,32 @@ fn shell_run_command(cx: &mut Context) {
                     editor.set_status("Command run");
                 },
             ));
+            Ok(call)
+        };
+        cx.jobs.callback(callback);
+    })
+}
+
+fn shell_run_command_buffer(cx: &mut Context) {
+    shell_prompt(cx, "sho:".into(), move |cx, args| {
+        let cmd = args.join(" ");
+        let Some((cmd, shell)) = shellmap(&*cx, &cmd) else {
+            return;
+        };
+        let args = cmd;
+
+        let callback = async move {
+            let output = shell_impl_async(&shell, &args, None).await?;
+            let call: job::Callback = Callback::Editor(Box::new(move |editor: &mut Editor| {
+                editor.new_file(Action::Replace);
+                let (view, doc) = current!(editor);
+                let transaction = Transaction::change(
+                    doc.text(),
+                    std::iter::once((0, doc.text().len_chars(), Some(output))),
+                )
+                .with_selection(Selection::new(SmallVec::from_buf([Range::new(0, 0)]), 0));
+                doc.apply(&transaction, view.id);
+            }));
             Ok(call)
         };
         cx.jobs.callback(callback);

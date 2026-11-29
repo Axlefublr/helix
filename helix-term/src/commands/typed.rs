@@ -2885,6 +2885,40 @@ fn run_shell_command(
     Ok(())
 }
 
+fn run_shell_command_buffer(
+    cx: &mut compositor::Context,
+    args: Args,
+    event: PromptEvent,
+) -> anyhow::Result<()> {
+    if event != PromptEvent::Validate {
+        return Ok(());
+    }
+
+    let cmd = args.join(" ");
+    let Some((cmd, shell)) = shellmap(&*cx, &cmd) else {
+        return Ok(());
+    };
+    let args = cmd.to_owned();
+
+    let callback = async move {
+        let output = shell_impl_async(&shell, &args, None).await?;
+        let call: job::Callback = Callback::Editor(Box::new(move |editor: &mut Editor| {
+            editor.new_file(Action::Replace);
+            let (view, doc) = current!(editor);
+            let transaction = Transaction::change(
+                doc.text(),
+                std::iter::once((0, doc.text().len_chars(), Some(output))),
+            )
+            .with_selection(Selection::new(SmallVec::from_buf([Range::new(0, 0)]), 0));
+            doc.apply(&transaction, view.id);
+        }));
+        Ok(call)
+    };
+    cx.jobs.callback(callback);
+
+    Ok(())
+}
+
 fn reset_diff_change(
     cx: &mut compositor::Context,
     _args: Args,
@@ -4342,6 +4376,14 @@ pub const TYPABLE_COMMAND_LIST: &[TypableCommand] = &[
         aliases: &["sh", "!"],
         doc: "Run a shell command",
         fun: run_shell_command,
+        completer: SHELL_COMPLETER,
+        signature: SHELL_SIGNATURE,
+    },
+    TypableCommand {
+        name: "run-shell-command-buffer",
+        aliases: &["sho"],
+        doc: "Run a shell command, put its output into a scratch buffer",
+        fun: run_shell_command_buffer,
         completer: SHELL_COMPLETER,
         signature: SHELL_SIGNATURE,
     },
