@@ -2792,6 +2792,60 @@ fn run_shell_command(
     Ok(())
 }
 
+fn run_shell_command_buffer(
+    cx: &mut compositor::Context,
+    args: Args,
+    event: PromptEvent,
+) -> anyhow::Result<()> {
+    if event != PromptEvent::Validate {
+        return Ok(());
+    }
+
+    let cmd = args.join(" ");
+    let Some((cmd, shell)) = shellmap(&*cx, &cmd) else {
+        return Ok(());
+    };
+    let args = cmd.to_owned();
+
+    let callback = async move {
+        let output = shell_impl_async(&shell, &args, None).await?;
+        let call: job::Callback = Callback::Editor(Box::new(move |editor: &mut Editor| {
+            if !output.trim().is_empty() {
+                let mut output = output;
+                if output.ends_with('\n') {
+                    output.pop();
+                    if output.ends_with('\r') {
+                        output.pop();
+                    }
+                }
+                editor.new_file_from_document(
+                    Action::Replace,
+                    Document::from(
+                        Rope::from(output.to_string()),
+                        None,
+                        std::sync::Arc::clone(&editor.config),
+                        std::sync::Arc::clone(&editor.syn_loader),
+                    ),
+                );
+                let (view, doc) = current!(editor);
+                doc.set_selection(
+                    view.id,
+                    Selection::new(
+                        SmallVec::from_buf([Range::new(output.chars().count(), 0)]),
+                        0,
+                    ),
+                );
+            } else {
+                editor.set_status("Command run");
+            }
+        }));
+        Ok(call)
+    };
+    cx.jobs.callback(callback);
+
+    Ok(())
+}
+
 fn reset_diff_change(
     cx: &mut compositor::Context,
     _args: Args,
@@ -4100,6 +4154,14 @@ pub const TYPABLE_COMMAND_LIST: &[TypableCommand] = &[
         aliases: &["sh", "!"],
         doc: "Run a shell command",
         fun: run_shell_command,
+        completer: SHELL_COMPLETER,
+        signature: SHELL_SIGNATURE,
+    },
+    TypableCommand {
+        name: "run-shell-command-buffer",
+        aliases: &["sho"],
+        doc: "Run a shell command, put its output into a scratch buffer",
+        fun: run_shell_command_buffer,
         completer: SHELL_COMPLETER,
         signature: SHELL_SIGNATURE,
     },

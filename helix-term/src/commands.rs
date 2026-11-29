@@ -623,6 +623,7 @@ impl MappableCommand {
         dap_enable_exceptions, "Enable exception breakpoints",
         dap_disable_exceptions, "Disable exception breakpoints",
         shell_run_command, "Run a shell command",
+        shell_run_command_buffer, "Run a shell command, put its output into a scratch buffer",
         shell_pipe, "Pipe selections through shell command",
         shell_pipe_to, "Pipe selections into shell command ignoring output",
         shell_insert_output, "Insert shell command output before selections",
@@ -8210,6 +8211,52 @@ fn shell_run_command(cx: &mut Context) {
                     editor.set_status("Command run");
                 },
             ));
+            Ok(call)
+        };
+        cx.jobs.callback(callback);
+    })
+}
+
+fn shell_run_command_buffer(cx: &mut Context) {
+    shell_prompt(cx, "sho:".into(), move |cx, args| {
+        let cmd = args.join(" ");
+        let Some((cmd, shell)) = shellmap(&*cx, &cmd) else {
+            return;
+        };
+        let args = cmd;
+
+        let callback = async move {
+            let output = shell_impl_async(&shell, &args, None).await?;
+            let call: job::Callback = Callback::Editor(Box::new(move |editor: &mut Editor| {
+                if !output.trim().is_empty() {
+                    let mut output = output;
+                    if output.ends_with('\n') {
+                        output.pop();
+                        if output.ends_with('\r') {
+                            output.pop();
+                        }
+                    }
+                    editor.new_file_from_document(
+                        Action::Replace,
+                        Document::from(
+                            Rope::from(output.to_string()),
+                            None,
+                            std::sync::Arc::clone(&editor.config),
+                            std::sync::Arc::clone(&editor.syn_loader),
+                        ),
+                    );
+                    let (view, doc) = current!(editor);
+                    doc.set_selection(
+                        view.id,
+                        Selection::new(
+                            SmallVec::from_buf([Range::new(output.chars().count(), 0)]),
+                            0,
+                        ),
+                    );
+                } else {
+                    editor.set_status("Command run");
+                }
+            }));
             Ok(call)
         };
         cx.jobs.callback(callback);
