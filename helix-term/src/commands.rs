@@ -561,6 +561,7 @@ impl MappableCommand {
         reverse_selection_contents, "Reverse selections contents",
         expand_selection, "Expand selection to parent syntax node",
         shrink_selection, "Shrink selection to previously expanded syntax node",
+        select_cursor_node, "Replace selection to the syntax node at the cursor",
         select_next_sibling, "Select next sibling in the syntax tree",
         select_prev_sibling, "Select previous sibling the in syntax tree",
         extend_next_sibling, "Extend next sibling in the syntax tree",
@@ -7151,6 +7152,20 @@ fn shrink_selection(cx: &mut Context) {
         if let Some(syntax) = doc.syntax() {
             let text = doc.text().slice(..);
             let selection = object::shrink_selection(syntax, text, current_selection.clone());
+            doc.set_selection(view.id, selection);
+        }
+    };
+    cx.editor.apply_motion(motion);
+}
+
+fn select_cursor_node(cx: &mut Context) {
+    let motion = |editor: &mut Editor| {
+        let (view, doc) = current!(editor);
+        if let Some(syntax) = doc.syntax() {
+            let text = doc.text().slice(..);
+            let current_selection = doc.selection(view.id);
+            let selection = object::select_cursor_node(syntax, text, current_selection.clone());
+            push_jump(view, doc);
             doc.set_selection(view.id, selection);
         }
     };

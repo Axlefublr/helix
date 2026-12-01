@@ -194,6 +194,32 @@ fn any_valid_future_siblings(
     }
 }
 
+pub fn select_cursor_node(syntax: &Syntax, text: RopeSlice, selection: Selection) -> Selection {
+    let cursor = &mut syntax.walk();
+    selection.transform(|range| {
+        let old_range_direction = range.direction_strong_bias_backward();
+        let cursor_pos = range.cursor(text);
+        let from = text.char_to_byte(cursor_pos) as u32;
+        let to =
+            text.char_to_byte(crate::graphemes::next_grapheme_boundary(text, cursor_pos)) as u32;
+
+        let byte_range = from..to;
+        cursor.reset_to_byte_range(from, to);
+
+        while cursor.node().byte_range() == byte_range {
+            if !cursor.goto_parent() {
+                break;
+            }
+        }
+
+        let node = cursor.node();
+        let from = text.byte_to_char(node.start_byte() as usize);
+        let to = text.byte_to_char(node.end_byte() as usize);
+
+        Range::new(to, from).with_direction(old_range_direction)
+    })
+}
+
 fn select_node_impl<F>(
     syntax: &Syntax,
     text: RopeSlice,
