@@ -8896,7 +8896,9 @@ fn expand_user_snippet(cx: &mut Context) {
         (from, to, Some(rendered_expansion.into()))
     });
 
-    doc_mut!(cx.editor).apply(
+    let (view, doc) = current!(cx.editor);
+    doc.append_changes_to_history(view);
+    doc.apply(
         &transaction.with_selection(Selection::new(new_ranges, new_primary_index)),
         view_id,
     );
