@@ -528,6 +528,8 @@ impl MappableCommand {
         keep_primary_selection, "Keep primary selection",
         remove_primary_selection, "Remove primary selection",
         completion, "Invoke completion popup",
+        complete_line_above, "Complete current line to the first match from above",
+        complete_line_below, "Complete current line to the first match from below",
         steal_char_above, "Type the character above you",
         steal_char_below, "Type the character below you",
         hover, "Show docs for item under cursor",
@@ -6462,6 +6464,100 @@ pub fn completion(cx: &mut Context) {
     cx.editor
         .handlers
         .trigger_completions(cursor, doc.id(), view.id);
+}
+
+fn complete_line_above(cx: &mut Context) {
+    let (view, doc) = current_ref!(cx.editor);
+    let text = doc.text();
+    let text_slice = text.slice(..);
+    let cursor = doc.selection(view.id).primary().cursor(text_slice);
+    let cursor_line = text_slice.char_to_line(cursor);
+    if cursor_line == 0 {
+        return;
+    }
+    let line_start = text_slice.line_to_char(cursor_line);
+    let line_start = line_start
+        + text_slice
+            .slice(line_start..cursor)
+            .chars()
+            .take_while(|ch| [' ', '\t'].contains(ch))
+            .count();
+
+    let upto_cursor = text_slice.slice(line_start..cursor);
+    if let Some(fit) = text_slice
+        .lines_at(cursor_line)
+        .reversed()
+        .find_map(|line| {
+            let line = line.to_string();
+            let trimmed_line = line.trim();
+            if trimmed_line.starts_with(&upto_cursor.to_string()) {
+                Some(trimmed_line.to_owned())
+            } else {
+                None
+            }
+        })
+    {
+        let line_end = helix_core::line_ending::line_end_char_index(&text_slice, cursor_line);
+        let transaction = Transaction::change(
+            text,
+            std::iter::once((line_start, line_end, Some(Tendril::from(fit)))),
+        );
+        let (view, doc) = current!(cx.editor);
+        doc.append_changes_to_history(view);
+        doc.apply(&transaction, view.id);
+        doc.set_selection(
+            view.id,
+            Selection::point(helix_core::line_ending::line_end_char_index(
+                &doc.text().slice(..),
+                cursor_line,
+            )),
+        );
+    }
+}
+
+fn complete_line_below(cx: &mut Context) {
+    let (view, doc) = current_ref!(cx.editor);
+    let text = doc.text();
+    let text_slice = text.slice(..);
+    let cursor = doc.selection(view.id).primary().cursor(text_slice);
+    let cursor_line = text_slice.char_to_line(cursor);
+    if cursor_line == text_slice.len_lines().saturating_sub(1) {
+        return;
+    }
+    let line_start = text_slice.line_to_char(cursor_line);
+    let line_start = line_start
+        + text_slice
+            .slice(line_start..cursor)
+            .chars()
+            .take_while(|ch| [' ', '\t'].contains(ch))
+            .count();
+
+    let upto_cursor = text_slice.slice(line_start..cursor);
+    if let Some(fit) = text_slice.lines_at(cursor_line + 1).find_map(|line| {
+        let line = line.to_string();
+        let trimmed_line = line.trim();
+        if trimmed_line.starts_with(&upto_cursor.to_string()) {
+            Some(trimmed_line.to_owned())
+        } else {
+            None
+        }
+    }) {
+        let line_end = helix_core::line_ending::line_end_char_index(&text_slice, cursor_line);
+        let transaction = Transaction::change(
+            text,
+            std::iter::once((line_start, line_end, Some(Tendril::from(fit)))),
+        );
+        let (view, doc) = current!(cx.editor);
+        doc.append_changes_to_history(view);
+        doc.apply(&transaction, view.id);
+        doc.set_selection(
+            view.id,
+            Selection::point(helix_core::line_ending::line_end_char_index(
+                &doc.text().slice(..),
+                cursor_line,
+            )),
+        );
+    }
 }
 
 fn steal_char_impl(cx: &mut Context, above: bool) {
