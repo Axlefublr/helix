@@ -5665,6 +5665,12 @@ fn rotate_selections_backward(cx: &mut Context) {
     rotate_selections(cx, Direction::Backward)
 }
 
+#[derive(PartialEq)]
+enum Virection {
+    Down,
+    Up,
+}
+
 fn rotate_selections_first(cx: &mut Context) {
     let (view, doc) = current!(cx.editor);
     let mut selection = doc.selection(view.id).clone();
