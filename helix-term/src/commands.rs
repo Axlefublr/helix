@@ -530,6 +530,10 @@ impl MappableCommand {
         completion, "Invoke completion popup",
         complete_line_above, "Complete current line to the first match from above",
         complete_line_below, "Complete current line to the first match from below",
+        complete_selection_above_next, "Complete selections by a word forwards, matching content before them",
+        complete_selection_above_prev, "Complete selections by a word backwards, matching content before them",
+        complete_selection_below_next, "Complete selections by a word forwards, matching content after them",
+        complete_selection_below_prev, "Complete selections by a word backwards, matching content after them",
         steal_char_above, "Type the character above you",
         steal_char_below, "Type the character below you",
         hover, "Show docs for item under cursor",
@@ -6558,6 +6562,83 @@ fn complete_line_below(cx: &mut Context) {
             )),
         );
     }
+}
+
+fn complete_selection_above_next(cx: &mut Context) {
+    complete_selection_impl(cx, Virection::Up, Direction::Forward);
+}
+
+fn complete_selection_above_prev(cx: &mut Context) {
+    complete_selection_impl(cx, Virection::Up, Direction::Backward);
+}
+
+fn complete_selection_below_next(cx: &mut Context) {
+    complete_selection_impl(cx, Virection::Down, Direction::Forward);
+}
+
+fn complete_selection_below_prev(cx: &mut Context) {
+    complete_selection_impl(cx, Virection::Down, Direction::Backward);
+}
+
+fn complete_selection_impl(cx: &mut Context, vertical: Virection, horizontal: Direction) {
+    let above = vertical == Virection::Up;
+    let next = horizontal == Direction::Forward;
+    let (view, doc) = current!(cx.editor);
+    let text = doc.text();
+    let selection = doc.selection(view.id);
+    let transaction = Transaction::change_by_selection(text, selection, |range| {
+        let from = range.from();
+        let to = range.to();
+        let range_text = text.slice(from..to);
+        let target_text = if above {
+            text.slice(..from)
+        } else {
+            let after_to = to + 1;
+            if after_to >= text.len_chars() {
+                return (from, to, None);
+            }
+            text.slice(after_to..)
+        };
+        let match_start = if above {
+            helix_core::axlefublr::slice_rfind(target_text, range_text)
+        } else {
+            helix_core::axlefublr::slice_find(target_text, range_text)
+        };
+        if let Some(match_start) = match_start {
+            let match_end = match_start + range_text.len_chars();
+            let extend_word_range = if next {
+                helix_core::movement::move_next_word_end(
+                    target_text,
+                    Range::new(match_start, match_end),
+                    1,
+                )
+            } else {
+                helix_core::movement::move_prev_word_start(
+                    target_text,
+                    Range::new(match_end, match_start),
+                    1,
+                )
+            };
+            (
+                from,
+                to,
+                Some(
+                    target_text
+                        .slice(if next {
+                            match_start..extend_word_range.to()
+                        } else {
+                            extend_word_range.from()..match_end
+                        })
+                        .chunks()
+                        .collect(),
+                ),
+            )
+        } else {
+            (from, to, None)
+        }
+    });
+    doc.append_changes_to_history(view);
+    doc.apply(&transaction, view.id);
 }
 
 fn steal_char_impl(cx: &mut Context, above: bool) {
