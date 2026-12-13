@@ -6686,21 +6686,21 @@ async fn shell_impl_async(
         process.wait_with_output().await?
     };
 
-    let output = if !output.status.success() {
-        if output.stderr.is_empty() {
-            match output.status.code() {
-                Some(exit_code) => bail!("Shell command failed: status {}", exit_code),
-                None => bail!("Shell command failed"),
-            }
+    if !output.status.success() && output.stderr.is_empty() && output.stdout.is_empty() {
+        match output.status.code() {
+            Some(exit_code) => bail!("Shell command failed with exitcode {}", exit_code),
+            None => bail!("Shell command failed"),
         }
-        String::from_utf8_lossy(&output.stderr)
-        // Prioritize `stderr` output over `stdout`
-    } else if !output.stderr.is_empty() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        log::debug!("Command printed to stderr: {stderr}");
-        stderr
-    } else {
-        String::from_utf8_lossy(&output.stdout)
+    }
+    let output = {
+        let mut buf = String::new();
+        if !output.stderr.is_empty() {
+            buf.push_str(&String::from_utf8_lossy(&output.stderr))
+        }
+        if !output.stdout.is_empty() {
+            buf.push_str(&String::from_utf8_lossy(&output.stdout))
+        }
+        buf
     };
 
     Ok(Tendril::from(output))
