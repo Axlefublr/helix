@@ -2905,19 +2905,11 @@ fn run_shell_command_buffer(
         let call: job::Callback = Callback::Editor(Box::new(move |editor: &mut Editor| {
             editor.new_file(Action::Replace);
             let (view, doc) = current!(editor);
-            let output_len = output
-                .chars()
-                .rev()
-                .skip_while(|ch| ch.is_ascii_whitespace())
-                .count();
             let transaction = Transaction::change(
                 doc.text(),
                 std::iter::once((0, doc.text().len_chars(), Some(output))),
             )
-            .with_selection(Selection::new(
-                SmallVec::from_buf([Range::new(output_len, 0)]),
-                0,
-            ));
+            .with_selection(Selection::new(SmallVec::from_buf([Range::new(0, 0)]), 0));
             doc.apply(&transaction, view.id);
         }));
         Ok(call)
