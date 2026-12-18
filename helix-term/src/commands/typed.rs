@@ -2828,6 +2828,15 @@ fn pipe(cx: &mut compositor::Context, args: Args, event: PromptEvent) -> anyhow:
     pipe_impl(cx, args, event, &ShellBehavior::Replace)
 }
 
+fn pipe_buffer(cx: &mut compositor::Context, args: Args, event: PromptEvent) -> anyhow::Result<()> {
+    if event != PromptEvent::Validate {
+        return Ok(());
+    }
+
+    shell_buffer(cx, &args.join(" "));
+    Ok(())
+}
+
 fn pipe_impl(
     cx: &mut compositor::Context,
     args: Args,
@@ -4360,6 +4369,14 @@ pub const TYPABLE_COMMAND_LIST: &[TypableCommand] = &[
         aliases: &["|"],
         doc: "Pipe each selection to the shell command.",
         fun: pipe,
+        completer: SHELL_COMPLETER,
+        signature: SHELL_SIGNATURE,
+    },
+    TypableCommand {
+        name: "pipe-buffer",
+        aliases: &["pibf", "%|"],
+        doc: "Pipe contents of buffer to the shell command.",
+        fun: pipe_buffer,
         completer: SHELL_COMPLETER,
         signature: SHELL_SIGNATURE,
     },
