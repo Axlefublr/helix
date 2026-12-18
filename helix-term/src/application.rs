@@ -141,6 +141,18 @@ impl Application {
 
         let jobs = Jobs::new();
 
+        let jobs = if let Some(lang) = args.language {
+            jobs.add(crate::job::Job::with_callback(async move {
+                Ok(crate::job::Callback::Editor(Box::new(move |editor| {
+                    let loader = editor.syn_loader.load();
+                    let _ = doc_mut!(editor).set_language_by_language_id(&lang, &loader);
+                })))
+            }));
+            jobs
+        } else {
+            jobs
+        };
+
         let mut startup_ripgrep = None;
 
         if args.load_tutor {
