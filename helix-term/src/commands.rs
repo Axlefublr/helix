@@ -651,6 +651,7 @@ impl MappableCommand {
         shell_run_command, "Run a shell command",
         shell_run_command_buffer, "Run a shell command, put its output into a scratch buffer",
         shell_pipe, "Pipe selections through shell command",
+        shell_pipe_buffer, "Pipe contents of current buffer through shell command",
         shell_pipe_to, "Pipe selections into shell command ignoring output",
         shell_insert_output, "Insert shell command output before selections",
         shell_append_output, "Append shell command output after selections",
@@ -8271,6 +8272,12 @@ fn shell_pipe(cx: &mut Context) {
     shell_prompt_for_behavior(cx, "pipe:".into(), ShellBehavior::Replace);
 }
 
+fn shell_pipe_buffer(cx: &mut Context) {
+    shell_prompt(cx, "pipe-buf:".into(), move |cx, args| {
+        shell_buffer(cx, args.join(" ").as_str())
+    })
+}
+
 fn shell_pipe_to(cx: &mut Context) {
     shell_prompt_for_behavior(cx, "pipe-to:".into(), ShellBehavior::Ignore);
 }
@@ -8403,6 +8410,39 @@ async fn shell_impl_async(
     };
 
     Ok(Tendril::from(output))
+}
+
+fn shell_buffer(cx: &mut compositor::Context, cmd: &str) {
+    let config = cx.editor.config();
+    let Some((cmd, shell)) = shellmap(&*cx, cmd) else {
+        return;
+    };
+    let (view, doc) = current!(cx.editor);
+    let text = doc.text();
+    let text_slice = text.slice(..);
+    let shell_output = match shell_impl(&shell, &cmd, Some(text_slice.into())) {
+        Ok(mut output) => {
+            if (!text_slice.ends_with("\n")) && output.ends_with('\n') {
+                output.pop();
+                if output.ends_with('\r') {
+                    output.pop();
+                }
+            }
+            output
+        }
+        Err(err) => {
+            cx.editor.set_error(err.to_string());
+            return;
+        }
+    };
+    let transaction = Transaction::change(
+        text,
+        std::iter::once((0, text.len_chars().saturating_sub(1), Some(shell_output))),
+    )
+    .with_selection(Selection::new(helix_core::smallvec![Range::new(0, 0)], 0));
+    doc.apply(&transaction, view.id);
+    doc.append_changes_to_history(view);
+    view.ensure_cursor_in_view(doc, config.scrolloff);
 }
 
 fn shell(cx: &mut compositor::Context, cmd: &str, behavior: &ShellBehavior) {
