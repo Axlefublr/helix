@@ -11,6 +11,7 @@ pub struct Args {
     pub health: bool,
     pub health_arg: Option<String>,
     pub load_tutor: bool,
+    pub language: Option<String>,
     pub fetch_grammars: bool,
     pub build_grammars: bool,
     pub strict: bool,
@@ -61,6 +62,9 @@ impl Args {
                 "--health" => {
                     args.health = true;
                     args.health_arg = argv.next_if(|opt| !opt.starts_with('-'));
+                }
+                "-l" | "--lang" => {
+                    args.language = argv.next_if(|opt| !opt.starts_with('-'));
                 }
                 "-g" | "--grammar" => match argv.next().as_deref() {
                     Some("fetch") => args.fetch_grammars = true,
