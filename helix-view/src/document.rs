@@ -166,6 +166,7 @@ pub struct Document {
     /// consumers like the statusline trust indicator, LSP launch, and DAP launch. Taken in
     /// `set_path` so save-as recomputes.
     workspace_root: OnceLock<PathBuf>,
+    pub display_name: Option<String>,
     encoding: &'static encoding::Encoding,
     has_bom: bool,
 
@@ -736,6 +737,7 @@ impl Document {
             path: None,
             relative_path: OnceLock::new(),
             workspace_root: OnceLock::new(),
+            display_name: None,
             encoding,
             has_bom,
             text,
