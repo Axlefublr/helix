@@ -34,7 +34,7 @@ use std::{
     mem::take,
     num::NonZeroUsize,
     ops,
-    path::{PathBuf, MAIN_SEPARATOR, MAIN_SEPARATOR_STR},
+    path::{MAIN_SEPARATOR, MAIN_SEPARATOR_STR},
     rc::Rc,
 };
 
@@ -767,12 +767,13 @@ impl EditorView {
         surface.set_spans(viewport.x, viewport.y, &spans.into(), viewport.width);
     }
 
-    fn make_document_name(doc: &Document, editor: &Editor) -> String {
-        if doc.path().is_none() {
-            return SCRATCH_BUFFER_NAME.to_owned();
+    fn make_document_name<'a>(doc: &'a Document, editor: &Editor) -> std::borrow::Cow<'a, str> {
         }
 
-        let scratch = PathBuf::from(SCRATCH_BUFFER_NAME); // default filename to use for scratch buffer
+        let scratch = std::path::PathBuf::from(SCRATCH_BUFFER_NAME); // default filename to use for scratch buffer
+
+        if doc.path().is_none() {
+            return std::borrow::Cow::Borrowed(SCRATCH_BUFFER_NAME);
 
         let paths: Vec<String> = editor
             .documents()
@@ -821,7 +822,7 @@ impl EditorView {
                 .count();
 
             if count == 0 {
-                return curr_doc.join(MAIN_SEPARATOR_STR);
+                return curr_doc.join(MAIN_SEPARATOR_STR).into();
             }
 
             k += 1;
