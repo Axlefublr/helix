@@ -34,7 +34,7 @@ use std::{
     mem::take,
     num::NonZeroUsize,
     ops,
-    path::{PathBuf, MAIN_SEPARATOR, MAIN_SEPARATOR_STR},
+    path::{MAIN_SEPARATOR, MAIN_SEPARATOR_STR},
     rc::Rc,
 };
 
@@ -767,22 +767,15 @@ impl EditorView {
         surface.set_spans(viewport.x, viewport.y, &spans.into(), viewport.width);
     }
 
-    fn make_document_name(doc: &Document, editor: &Editor) -> String {
-        if doc.path().is_none() {
-            return SCRATCH_BUFFER_NAME.to_owned();
+    fn make_document_name<'a>(doc: &'a Document, editor: &Editor) -> std::borrow::Cow<'a, str> {
         }
 
-        let scratch = PathBuf::from(SCRATCH_BUFFER_NAME); // default filename to use for scratch buffer
+        if doc.path().is_none() {
+            return std::borrow::Cow::Borrowed(SCRATCH_BUFFER_NAME);
 
         let paths: Vec<String> = editor
             .documents()
-            .map(|d| {
-                d.path()
-                    .unwrap_or(&scratch)
-                    .to_str()
-                    .unwrap_or_default()
-                    .to_string()
-            })
+            .map(|d| d.path().unwrap().to_str().unwrap_or_default().to_string())
             .collect();
 
         let components: Vec<Vec<String>> = paths
@@ -790,12 +783,7 @@ impl EditorView {
             .map(|p| p.split(MAIN_SEPARATOR).map(String::from).collect())
             .collect();
 
-        let doc_path = doc
-            .path()
-            .unwrap_or(&scratch)
-            .to_str()
-            .unwrap_or_default()
-            .to_string();
+        let doc_path = doc.path().unwrap().to_str().unwrap_or_default().to_string();
 
         let doc_index = paths.iter().position(|p| p == &doc_path).unwrap();
         let doc_components_len = components[doc_index].len();
@@ -821,7 +809,7 @@ impl EditorView {
                 .count();
 
             if count == 0 {
-                return curr_doc.join(MAIN_SEPARATOR_STR);
+                return curr_doc.join(MAIN_SEPARATOR_STR).into();
             }
 
             k += 1;
