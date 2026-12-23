@@ -824,12 +824,15 @@ impl EditorView {
     }
 
     fn make_document_name<'a>(doc: &'a Document, editor: &Editor) -> std::borrow::Cow<'a, str> {
+        if let Some(display_name) = &doc.display_name {
+            return std::borrow::Cow::Borrowed(display_name.as_str());
         }
 
         let scratch = std::path::PathBuf::from(SCRATCH_BUFFER_NAME); // default filename to use for scratch buffer
 
         if doc.path().is_none() {
             return std::borrow::Cow::Borrowed(SCRATCH_BUFFER_NAME);
+        }
 
         let paths: Vec<String> = editor
             .documents()
