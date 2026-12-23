@@ -1174,6 +1174,7 @@ fn hover_impl(cx: &mut Context, hover_action: HoverDisplay) {
 
                     let _ = hover_doc
                         .set_language_by_language_id("markdown", &editor.syn_loader.load());
+                    hover_doc.display_name = Some(String::from("[hover]"));
                 }
             }
         };
