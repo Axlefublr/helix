@@ -402,6 +402,7 @@ impl MappableCommand {
         make_search_word_bounded, "Modify current search to make it word bounded",
         global_search, "Global search in workspace folder",
         local_search, "Search current buffer's lines",
+        change_display_name, "Change current buffer's display name",
         extend_line, "Select current line, if already selected, extend to another line based on the anchor",
         extend_line_below, "Select current line, if already selected, extend to next line",
         extend_line_above, "Select current line, if already selected, extend to previous line",
@@ -5018,6 +5019,26 @@ fn continue_last_insert(cx: &mut Context) {
 // Store a jump on the jumplist.
 fn push_jump(view: &mut View, doc: &mut Document) {
     view.push_jump(doc);
+}
+
+fn change_display_name(cx: &mut Context) {
+    ui::prompt(
+        cx,
+        "display:".into(),
+        None,
+        ui::completers::none,
+        move |cx, input: &str, event: PromptEvent| {
+            if event != PromptEvent::Validate {
+                return;
+            }
+            let doc = doc_mut!(cx.editor);
+            if input.is_empty() {
+                doc.display_name = None;
+            } else {
+                doc.display_name = Some(input.to_owned());
+            }
+        },
+    )
 }
 
 fn goto_line(cx: &mut Context) {
