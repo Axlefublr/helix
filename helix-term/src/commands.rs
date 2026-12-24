@@ -417,6 +417,7 @@ impl MappableCommand {
         symbol_picker, "Open symbol picker",
         syntax_symbol_picker, "Open symbol picker from syntax information",
         lsp_or_syntax_symbol_picker, "Open symbol picker from LSP or syntax information",
+        syntax_or_lsp_symbol_picker, "Open symbol picker from syntax information or LSP",
         changed_file_picker, "Open changed file picker",
         select_references_to_symbol_under_cursor, "Select symbol references",
         workspace_symbol_picker, "Open workspace symbol picker",
@@ -8875,6 +8876,27 @@ fn lsp_or_syntax_symbol_picker(cx: &mut Context) {
         lsp::symbol_picker(cx);
     } else if doc.syntax().is_some() {
         syntax_symbol_picker(cx);
+    } else {
+        cx.editor
+            .set_error("No language server supporting document symbols or syntax info available");
+    }
+}
+
+fn syntax_or_lsp_symbol_picker(cx: &mut Context) {
+    let loader: &helix_core::syntax::Loader = &cx.editor.syn_loader.load();
+    let doc = doc!(cx.editor);
+
+    if doc
+        .syntax()
+        .is_some_and(|syntax| loader.tag_query(syntax.root_language()).is_some())
+    {
+        syntax_symbol_picker(cx);
+    } else if doc
+        .language_servers_with_feature(LanguageServerFeature::DocumentSymbols)
+        .next()
+        .is_some()
+    {
+        lsp::symbol_picker(cx);
     } else {
         cx.editor
             .set_error("No language server supporting document symbols or syntax info available");
