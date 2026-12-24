@@ -513,6 +513,9 @@ Prompts you with the name of an html tag, and surrounds your selections with it.
 You have `word`, type in `div`, and get `<div>word</div>`. \
 The history for it is stored in the `<` register.
 
+### syntax_or_lsp_symbol_picker
+Like `lsp_or_syntax_symbol_picker`, but the treesitter picker is *preferred* over the lsp one. The lsp picker is used if the current language doesn't have tags.scm queries.
+
 ### complete_line_above, complete_line_below
 Take content from the start of the line (after indentation) to the position of your primary cursor as the prefix. Complete the current line based on the first line above/below that matches that prefix.
 
