@@ -304,7 +304,7 @@ pub fn syntax_workspace_symbol_picker(cx: &mut Context) {
                     editor: &mut Editor,
                     state: Arc<SearchState>,
                     injector: &Injector<_, _>| {
-        if query.len() < 3 {
+        if query.len() < 2 {
             return async { Ok(()) }.boxed();
         }
         // Attempt to find the tag in any open documents.
