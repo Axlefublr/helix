@@ -2799,7 +2799,7 @@ pub(crate) fn global_search_picker(
          }| { Some((path.as_ref().into(), Some((*line_start, *line_end)))) },
     )
     .with_history_register(Some(reg))
-    .with_dynamic_query(get_files, Some(275))
+    .with_dynamic_query(get_files, Some(150))
 }
 
 pub(crate) fn global_search_impl(cx: &mut Context, search_root: PathBuf) {
