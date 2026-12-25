@@ -354,6 +354,24 @@ Now, <kbd>ctrl+Home</kbd> and <kbd>ctrl+End</kbd> are used instead.
 
 <kbd>alt+m</kbd> inserts ` %column `, where `column` is the next non-primary column name.
 
+## column searching
+
+In `command_palette` for example, you search within the `name` column by default.
+You can type in `%bindings`, and the query that comes after, will search within the `bindings` column.
+Both the main query and the `%bindings` query combine in an AND fashion.
+
+While you can instead just type in however few characters make the column name unique, typing in `%b` manually is still kinda annoying.
+
+<kbd>ctrl+j</kbd> is a helper for searching within the first **non-default** column.
+So, re-taking the `command_palette` example:
+if there isn't already `%bindings` in your prompt, it will insert that at the end.
+If there *is*, will put the cursor at the end of your primary query.
+If your primary query was empty, moves your cursor to the start of the prompt, adding a space before the new cursor position so that you aren't squished by the `%bindings`.
+
+<kbd>ctrl+l</kbd> is the exact same thing but for the *second* non-default column.
+In `command_palette` it will be `%doc`, in `syntax_workspace_symbol_picker` it will be `%path`, etc.
+Does nothing if there's only two total columns (i.e. no second **non-default** column).
+
 ## Popup
 
 Commit semantics: `popup:` prefix.
