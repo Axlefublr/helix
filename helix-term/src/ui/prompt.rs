@@ -274,6 +274,10 @@ impl Prompt {
         self.recalculate_completion(editor);
     }
 
+    pub fn move_cursor_to(&mut self, position: usize) {
+        self.cursor = position;
+    }
+
     pub fn move_cursor(&mut self, movement: Movement) {
         let pos = self.eval_movement(movement);
         self.cursor = pos
