@@ -416,6 +416,7 @@ impl MappableCommand {
         jumplist_picker, "Open jumplist picker",
         symbol_picker, "Open symbol picker",
         syntax_symbol_picker, "Open symbol picker from syntax information",
+        selection_syntax_symbol_picker, "Open symbol picker from syntax information on the contents of primary selection",
         lsp_or_syntax_symbol_picker, "Open symbol picker from LSP or syntax information",
         syntax_or_lsp_symbol_picker, "Open symbol picker from syntax information or LSP",
         changed_file_picker, "Open changed file picker",
