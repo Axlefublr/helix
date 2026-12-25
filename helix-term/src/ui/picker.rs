@@ -519,9 +519,9 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
             .unwrap_or_else(|| "".into())
     }
 
-    /// Name of the next *not* primary column
+    /// Name of the next (n times) *not* primary column
     /// Will return `bindings` in `command_palette` for instance
-    pub fn next_column_name(&self) -> Option<Arc<str>> {
+    pub fn nth_non_primary_column_name(&self, n: usize) -> Option<Arc<str>> {
         self.columns
             .iter()
             .enumerate()
@@ -532,7 +532,7 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
                     None
                 }
             })
-            .next()
+            .nth(n)
     }
 
     fn header_height(&self) -> u16 {
@@ -1222,9 +1222,57 @@ impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Component for Picker<I,
             ctrl!('t') => {
                 self.toggle_preview();
             }
-            alt!('m') => {
-                if let Some(name) = self.next_column_name() {
-                    self.prompt.insert_str(&format!(" %{name} "), ctx.editor);
+            ctrl!('j') => {
+                if let Some(name) = self.nth_non_primary_column_name(1) {
+                    let column_marker = format!("%{name}");
+                    let line = self.prompt.line();
+                    let column_searched = line.contains(&column_marker);
+                    let primary_query_len = self
+                        .primary_query()
+                        .chars()
+                        .rev()
+                        .skip_while(|ch| ch.is_ascii_whitespace())
+                        .count();
+                    if column_searched {
+                        if primary_query_len == 0 {
+                            self.prompt
+                                .set_line(format!(" {}", line = line.trim_start()), ctx.editor);
+                            self.prompt.move_start();
+                        } else {
+                            self.prompt.move_cursor_to(primary_query_len);
+                        }
+                    } else {
+                        let column_marker_padding = if primary_query_len == 0 { "" } else { " " };
+                        self.prompt
+                            .insert_str(&format!("{column_marker_padding}%{name} ",), ctx.editor);
+                    }
+                    self.handle_prompt_change(true);
+                }
+            }
+            ctrl!('l') => {
+                if let Some(name) = self.nth_non_primary_column_name(1) {
+                    let column_marker = format!("%{name}");
+                    let line = self.prompt.line();
+                    let column_searched = line.contains(&column_marker);
+                    let primary_query_len = self
+                        .primary_query()
+                        .chars()
+                        .rev()
+                        .skip_while(|ch| ch.is_ascii_whitespace())
+                        .count();
+                    if column_searched {
+                        if primary_query_len == 0 {
+                            self.prompt
+                                .set_line(format!(" {}", line = line.trim_start()), ctx.editor);
+                            self.prompt.move_start();
+                        } else {
+                            self.prompt.move_cursor_to(primary_query_len);
+                        }
+                    } else {
+                        let column_marker_padding = if primary_query_len == 0 { "" } else { " " };
+                        self.prompt
+                            .insert_str(&format!("{column_marker_padding}%{name} ",), ctx.editor);
+                    }
                     self.handle_prompt_change(true);
                 }
             }
