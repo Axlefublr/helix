@@ -1092,10 +1092,6 @@ impl Component for Prompt {
                 self.insert_str(".*?", cx.editor);
                 (self.callback_fn)(cx, &self.line, PromptEvent::Update);
             }
-            ctrl!('o') => {
-                self.insert_str("\\n", cx.editor);
-                (self.callback_fn)(cx, &self.line, PromptEvent::Update);
-            }
             alt!('j') => {
                 self.insert_str("[\\w-]+", cx.editor);
                 (self.callback_fn)(cx, &self.line, PromptEvent::Update);
