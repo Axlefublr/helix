@@ -1222,7 +1222,7 @@ impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Component for Picker<I,
             ctrl!('t') => {
                 self.toggle_preview();
             }
-            ctrl!('j') => {
+            ctrl!('i') => {
                 if let Some(name) = self.nth_non_primary_column_name(0) {
                     let line = self.prompt.line();
                     let column_marker = format!("%{name}");
@@ -1253,7 +1253,7 @@ impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Component for Picker<I,
                     self.handle_prompt_change(true);
                 }
             }
-            ctrl!('l') => {
+            ctrl!('o') => {
                 if let Some(name) = self.nth_non_primary_column_name(1) {
                     let line = self.prompt.line();
                     let column_marker = format!("%{name}");
