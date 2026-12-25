@@ -516,6 +516,11 @@ The history for it is stored in the `<` register.
 ### syntax_or_lsp_symbol_picker
 Like `lsp_or_syntax_symbol_picker`, but the treesitter picker is *preferred* over the lsp one. The lsp picker is used if the current language doesn't have tags.scm queries.
 
+### selection_syntax_symbol_picker
+Like `syntax_symbol_picker`, but automatically filter out items which neither start nor end inside of your primary selection.
+
+With this, you can first use `syntax_symbol_picker` to arrive to a class, selecting it; then use `selection_syntax_symbol_picker` to search for all “items” (functions, probably) inside of it.
+
 ### complete_line_above, complete_line_below
 Take content from the start of the line (after indentation) to the position of your primary cursor as the prefix. Complete the current line based on the first line above/below that matches that prefix.
 
