@@ -1223,55 +1223,63 @@ impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Component for Picker<I,
                 self.toggle_preview();
             }
             ctrl!('j') => {
-                if let Some(name) = self.nth_non_primary_column_name(1) {
-                    let column_marker = format!("%{name}");
+                if let Some(name) = self.nth_non_primary_column_name(0) {
                     let line = self.prompt.line();
-                    let column_searched = line.contains(&column_marker);
+                    let column_marker = format!("%{name}");
+                    let in_non_primary_column = line.contains(&column_marker);
                     let primary_query_len = self
                         .primary_query()
                         .chars()
                         .rev()
-                        .skip_while(|ch| ch.is_ascii_whitespace())
+                        .skip_while(|ch| *ch == ' ')
                         .count();
-                    if column_searched {
+                    if in_non_primary_column {
                         if primary_query_len == 0 {
                             self.prompt
-                                .set_line(format!(" {}", line = line.trim_start()), ctx.editor);
+                                .set_line(format!(" {}", line.trim()), ctx.editor);
                             self.prompt.move_start();
                         } else {
                             self.prompt.move_cursor_to(primary_query_len);
                         }
                     } else {
-                        let column_marker_padding = if primary_query_len == 0 { "" } else { " " };
-                        self.prompt
-                            .insert_str(&format!("{column_marker_padding}%{name} ",), ctx.editor);
+                        let trimmed_line = line.trim();
+                        let column_marker_padding = if trimmed_line.is_empty() { "" } else { " " };
+                        self.prompt.set_line(
+                            format!("{}{column_marker_padding}%{name} ", trimmed_line),
+                            ctx.editor,
+                        );
+                        self.prompt.move_end();
                     }
                     self.handle_prompt_change(true);
                 }
             }
             ctrl!('l') => {
                 if let Some(name) = self.nth_non_primary_column_name(1) {
-                    let column_marker = format!("%{name}");
                     let line = self.prompt.line();
-                    let column_searched = line.contains(&column_marker);
+                    let column_marker = format!("%{name}");
+                    let in_non_primary_column = line.contains(&column_marker);
                     let primary_query_len = self
                         .primary_query()
                         .chars()
                         .rev()
-                        .skip_while(|ch| ch.is_ascii_whitespace())
+                        .skip_while(|ch| *ch == ' ')
                         .count();
-                    if column_searched {
+                    if in_non_primary_column {
                         if primary_query_len == 0 {
                             self.prompt
-                                .set_line(format!(" {}", line = line.trim_start()), ctx.editor);
+                                .set_line(format!(" {}", line.trim()), ctx.editor);
                             self.prompt.move_start();
                         } else {
                             self.prompt.move_cursor_to(primary_query_len);
                         }
                     } else {
-                        let column_marker_padding = if primary_query_len == 0 { "" } else { " " };
-                        self.prompt
-                            .insert_str(&format!("{column_marker_padding}%{name} ",), ctx.editor);
+                        let trimmed_line = line.trim();
+                        let column_marker_padding = if trimmed_line.is_empty() { "" } else { " " };
+                        self.prompt.set_line(
+                            format!("{}{column_marker_padding}%{name} ", trimmed_line),
+                            ctx.editor,
+                        );
+                        self.prompt.move_end();
                     }
                     self.handle_prompt_change(true);
                 }
