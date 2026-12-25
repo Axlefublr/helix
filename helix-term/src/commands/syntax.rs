@@ -179,7 +179,15 @@ fn tags_iter<'a>(
     })
 }
 
+pub fn selection_syntax_symbol_picker(cx: &mut Context) {
+    syntax_symbol_picker_impl(cx, true)
+}
+
 pub fn syntax_symbol_picker(cx: &mut Context) {
+    syntax_symbol_picker_impl(cx, false)
+}
+
+fn syntax_symbol_picker_impl(cx: &mut Context, within_selection: bool) {
     let doc = doc!(cx.editor);
     let Some(syntax) = doc.syntax() else {
         cx.editor
@@ -189,7 +197,24 @@ pub fn syntax_symbol_picker(cx: &mut Context) {
     let doc_id = doc.id();
     let text = doc.text().slice(..);
     let loader = cx.editor.syn_loader.load();
+    let selection_range = if within_selection {
+        let view = view!(cx.editor);
+        let selection = doc.selection(view.id).primary();
+        let selection_range = selection.from()..selection.to();
+        Some(selection_range)
+    } else {
+        None
+    };
     let tags = tags_iter(syntax, &loader, text, UriOrDocumentId::Id(doc.id()), None);
+    let tags = {
+        tags.filter(|tag| {
+            if let Some(selection_range) = &selection_range {
+                selection_range.contains(&tag.start) || selection_range.contains(&tag.end)
+            } else {
+                true
+            }
+        })
+    };
 
     let columns = vec![
         PickerColumn::new("kind", |tag: &Tag, _| tag.kind.as_str().into()),
