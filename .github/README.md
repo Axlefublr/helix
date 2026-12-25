@@ -203,6 +203,10 @@ Offensively, helix went out of its way to prevent you from being able to do so??
 
 `syntax_symbol_picker` and `syntax_workspace_symbol_picker` forces the selection of the node *backwards*, rather than forwards.
 
+`global_search` and `syntax_workspace_symbol_picker` debounce reduced from 275ms to 150ms
+
+`syntax_workspace_symbol_picker` used to ignore your query if it is 2 or 1 character long; now it only ignores your query if it is 1 character long.
+
 ## Changed behavior of commands
 
 Commit semantics: `beh(:<command>):` prefix.
