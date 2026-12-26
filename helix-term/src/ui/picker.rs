@@ -57,7 +57,7 @@ use self::handlers::{DynamicQueryChange, DynamicQueryHandler, PreviewHighlightHa
 pub const ID: &str = "picker";
 
 pub const MIN_AREA_WIDTH_FOR_PREVIEW: u16 = 72;
-pub const MIN_AREA_HEIGHT_FOR_STACKED_PREVIEW: u16 = 36;
+pub const MIN_AREA_HEIGHT_FOR_STACKED_PREVIEW: u16 = 30;
 /// Terminal cells are about 1:2 aspect ratio
 const CELL_ASPECT: u16 = 2;
 /// Biggest file size to preview in bytes
