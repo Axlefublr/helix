@@ -21,7 +21,7 @@ pub struct Configuration {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", deny_unknown_fields)]
+#[serde(rename_all = "kebab-case")]
 pub struct LanguageConfiguration {
     #[serde(skip)]
     pub(super) language: Option<Language>,
@@ -357,7 +357,7 @@ impl Display for LanguageServerFeature {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-#[serde(untagged, rename_all = "kebab-case", deny_unknown_fields)]
+#[serde(untagged, rename_all = "kebab-case")]
 enum LanguageServerFeatureConfiguration {
     #[serde(rename_all = "kebab-case")]
     Features {
@@ -532,7 +532,7 @@ pub enum IndentationHeuristic {
 
 /// Configuration for auto pairs
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", deny_unknown_fields, untagged)]
+#[serde(rename_all = "kebab-case", untagged)]
 pub enum AutoPairConfig {
     /// Enables or disables auto pairing. False means disabled. True means to use the default pairs.
     Enable(bool),
@@ -574,7 +574,7 @@ impl FromStr for AutoPairConfig {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
+#[serde(default, rename_all = "kebab-case")]
 pub struct SoftWrap {
     /// Soft wrap lines that exceed viewport width. Default to off
     // NOTE: Option on purpose because the struct is shared between language config and global config.
@@ -604,7 +604,7 @@ pub struct SoftWrap {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
+#[serde(default, rename_all = "kebab-case")]
 pub struct WordCompletion {
     pub enable: Option<bool>,
     pub trigger_length: Option<NonZeroU8>,

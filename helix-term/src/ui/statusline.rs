@@ -158,6 +158,7 @@ where
         helix_view::editor::StatusLineElement::Register => render_register,
         helix_view::editor::StatusLineElement::CurrentWorkingDirectory => render_cwd,
         helix_view::editor::StatusLineElement::CodeActionHint => render_code_action_hint,
+        helix_view::editor::StatusLineElement::Unknown => handle_unknown,
     }
 }
 
@@ -592,4 +593,10 @@ where
     if context.focused && context.doc.code_action_hints(context.view.id) {
         write(context, " ⋮ ".into())
     }
+}
+
+fn handle_unknown<'a, F>(_context: &mut RenderContext<'a>, _write: F)
+where
+    F: Fn(&mut RenderContext<'a>, Span<'a>) + Copy,
+{
 }

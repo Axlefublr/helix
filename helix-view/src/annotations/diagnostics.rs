@@ -49,7 +49,7 @@ impl Serialize for DiagnosticFilter {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
+#[serde(default, rename_all = "kebab-case")]
 pub struct InlineDiagnosticsConfig {
     pub cursor_line: DiagnosticFilter,
     pub other_lines: DiagnosticFilter,

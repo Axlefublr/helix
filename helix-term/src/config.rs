@@ -17,7 +17,6 @@ pub struct Config {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ConfigRaw {
     pub theme: Option<theme::Config>,
     #[serde(default, deserialize_with = "deserialize_mode_keymaps")]
