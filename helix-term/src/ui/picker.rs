@@ -1132,7 +1132,7 @@ impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Picker<I, D> {
         let portrait = area.width < CELL_ASPECT * area.height;
         if fits_stacked && (portrait || !fits_beside || self.forced_stacked) {
             stacked_preview = true;
-            let preview = area.with_height(area.height - area.height / 3);
+            let preview = area.with_height(area.height - area.height / 2);
             (
                 area.clip_top(preview.height),
                 Some(preview),
