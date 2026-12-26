@@ -263,6 +263,7 @@ pub struct Picker<T: 'static + Send + Sync, D: 'static> {
 
     /// Whether to show the preview panel (default true)
     show_preview: bool,
+    forced_stacked: bool,
     /// Constraints for tabular formatting
     widths: Vec<Constraint>,
 
@@ -397,6 +398,7 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
             truncate_start: true,
             substringful_matching: false,
             show_preview: true,
+            forced_stacked: false,
             callback_fn: Box::new(callback_fn),
             default_action: Action::Replace,
             completion_height: 0,
@@ -433,6 +435,11 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
         // assumption: if we have a preview we are matching paths... If this is ever
         // not true this could be a separate builder function
         self.matcher.update_config(Config::DEFAULT.match_paths());
+        self
+    }
+
+    pub fn force_stacked(mut self) -> Self {
+        self.forced_stacked = true;
         self
     }
 
@@ -1112,9 +1119,14 @@ impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Picker<I, D> {
         let fits_beside = area.width > MIN_AREA_WIDTH_FOR_PREVIEW;
         let fits_stacked = area.height >= MIN_AREA_HEIGHT_FOR_STACKED_PREVIEW;
         let portrait = area.width < CELL_ASPECT * area.height;
-        if fits_stacked && (portrait || !fits_beside) {
+        if fits_stacked && (portrait || !fits_beside || self.forced_stacked) {
+            stacked_preview = true;
             let preview = area.with_height(area.height - area.height / 3);
-            (area.clip_top(preview.height), Some(preview))
+            (
+                area.clip_top(preview.height),
+                Some(preview),
+                stacked_preview,
+            )
         } else if fits_beside {
             let picker = area.with_width(area.width / 2);
             (picker, Some(area.clip_left(picker.width)))
