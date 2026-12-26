@@ -80,6 +80,12 @@ impl<'a> Block<'a> {
         block
     }
 
+    pub const fn border_bottom() -> Self {
+        let mut block = Self::new();
+        block.borders = Borders::BOTTOM;
+        block
+    }
+
     pub fn title<T>(mut self, title: T) -> Block<'a>
     where
         T: Into<Spans<'a>>,
