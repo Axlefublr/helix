@@ -654,7 +654,7 @@ impl std::str::FromStr for MappableCommand {
         if let Some(suffix) = s.strip_prefix(':') {
             let (name, args, _) = command_line::split(suffix);
             ensure!(!name.is_empty(), "Expected typable command name");
-            typed::TYPABLE_COMMAND_MAP
+            let the = typed::TYPABLE_COMMAND_MAP
                 .get(name)
                 .map(|cmd| {
                     let doc = if args.is_empty() {
@@ -668,18 +668,28 @@ impl std::str::FromStr for MappableCommand {
                         args: args.to_string(),
                     }
                 })
-                .ok_or_else(|| anyhow!("No TypableCommand named '{}'", s))
+                .unwrap_or_else(|| MappableCommand::Typable {
+                    name: "noop".into(),
+                    args: String::new(),
+                    doc: String::new(),
+                });
+            Ok(the)
         } else if let Some(suffix) = s.strip_prefix('@') {
             helix_view::input::parse_macro(suffix).map(|keys| Self::Macro {
                 name: s.to_string(),
                 keys,
             })
         } else {
-            MappableCommand::STATIC_COMMAND_LIST
+            let the = MappableCommand::STATIC_COMMAND_LIST
                 .iter()
                 .find(|cmd| cmd.name() == s)
                 .cloned()
-                .ok_or_else(|| anyhow!("No command named '{}'", s))
+                .unwrap_or(MappableCommand::Static {
+                    name: "no_op",
+                    fun: |_| {},
+                    doc: "",
+                });
+            Ok(the)
         }
     }
 }
