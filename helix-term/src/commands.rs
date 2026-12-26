@@ -3739,6 +3739,7 @@ fn local_search(cx: &mut Context) {
         ))
     })
     .substringful_matching()
+    .force_stacked()
     .truncate_start(false);
 
     let injector = picker.injector();
