@@ -257,6 +257,7 @@ pub struct Picker<T: 'static + Send + Sync, D: 'static> {
 
     /// Whether to show the preview panel (default true)
     show_preview: bool,
+    forced_stacked: bool,
     /// Constraints for tabular formatting
     widths: Vec<Constraint>,
 
@@ -264,6 +265,7 @@ pub struct Picker<T: 'static + Send + Sync, D: 'static> {
     default_action: Action,
 
     pub truncate_start: bool,
+    substringful_matching: bool,
     /// Caches paths to documents
     preview_cache: HashMap<Arc<Path>, CachedPreview>,
     read_buffer: Vec<u8>,
@@ -387,7 +389,9 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
             prompt,
             query,
             truncate_start: true,
+            substringful_matching: false,
             show_preview: true,
+            forced_stacked: false,
             callback_fn: Box::new(callback_fn),
             default_action: Action::Replace,
             completion_height: 0,
@@ -427,6 +431,11 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
         self
     }
 
+    pub fn force_stacked(mut self) -> Self {
+        self.forced_stacked = true;
+        self
+    }
+
     pub fn with_history_register(mut self, history_register: Option<char>) -> Self {
         self.prompt.with_history_register(history_register);
         self
@@ -434,6 +443,11 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
 
     pub fn with_initial_cursor(mut self, cursor: u32) -> Self {
         self.cursor = cursor;
+        self
+    }
+
+    pub fn substringful_matching(mut self) -> Self {
+        self.substringful_matching = true;
         self
     }
 
@@ -564,12 +578,13 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
                 continue;
             }
             let is_append = pattern.starts_with(old_pattern);
-            self.matcher.pattern.reparse(
+            self.matcher.pattern.reparse_reject_fuzzy(
                 i,
                 pattern,
                 CaseMatching::Smart,
                 Normalization::Smart,
                 is_append,
+                self.substringful_matching,
             );
         }
         // If this is a dynamic picker, notify the query hook that the primary
@@ -1043,9 +1058,14 @@ impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Picker<I, D> {
         let fits_beside = area.width > MIN_AREA_WIDTH_FOR_PREVIEW;
         let fits_stacked = area.height >= MIN_AREA_HEIGHT_FOR_STACKED_PREVIEW;
         let portrait = area.width < CELL_ASPECT * area.height;
-        if fits_stacked && (portrait || !fits_beside) {
+        if fits_stacked && (portrait || !fits_beside || self.forced_stacked) {
+            stacked_preview = true;
             let preview = area.with_height(area.height - area.height / 3);
-            (area.clip_top(preview.height), Some(preview))
+            (
+                area.clip_top(preview.height),
+                Some(preview),
+                stacked_preview,
+            )
         } else if fits_beside {
             let picker = area.with_width(area.width / 2);
             (picker, Some(area.clip_left(picker.width)))
