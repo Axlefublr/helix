@@ -264,6 +264,7 @@ pub struct Picker<T: 'static + Send + Sync, D: 'static> {
     default_action: Action,
 
     pub truncate_start: bool,
+    substringful_matching: bool,
     /// Caches paths to documents
     preview_cache: HashMap<Arc<Path>, CachedPreview>,
     read_buffer: Vec<u8>,
@@ -387,6 +388,7 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
             prompt,
             query,
             truncate_start: true,
+            substringful_matching: false,
             show_preview: true,
             callback_fn: Box::new(callback_fn),
             default_action: Action::Replace,
@@ -434,6 +436,11 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
 
     pub fn with_initial_cursor(mut self, cursor: u32) -> Self {
         self.cursor = cursor;
+        self
+    }
+
+    pub fn substringful_matching(mut self) -> Self {
+        self.substringful_matching = true;
         self
     }
 
@@ -564,12 +571,13 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
                 continue;
             }
             let is_append = pattern.starts_with(old_pattern);
-            self.matcher.pattern.reparse(
+            self.matcher.pattern.reparse_reject_fuzzy(
                 i,
                 pattern,
                 CaseMatching::Smart,
                 Normalization::Smart,
                 is_append,
+                self.substringful_matching,
             );
         }
         // If this is a dynamic picker, notify the query hook that the primary
