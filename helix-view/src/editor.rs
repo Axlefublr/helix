@@ -88,7 +88,7 @@ where
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default, deny_unknown_fields)]
+#[serde(rename_all = "kebab-case", default)]
 pub struct GutterConfig {
     /// Gutter Layout
     pub layout: Vec<GutterType>,
@@ -165,7 +165,7 @@ where
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default, deny_unknown_fields)]
+#[serde(rename_all = "kebab-case", default)]
 pub struct GutterLineNumbersConfig {
     /// Minimum number of characters to use for line number gutter. Defaults to 3.
     pub min_width: usize,
@@ -178,7 +178,7 @@ impl Default for GutterLineNumbersConfig {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default, deny_unknown_fields)]
+#[serde(rename_all = "kebab-case", default)]
 pub struct FilePickerConfig {
     /// IgnoreOptions
     /// Enables ignoring hidden files.
@@ -225,7 +225,7 @@ impl Default for FilePickerConfig {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default, deny_unknown_fields)]
+#[serde(rename_all = "kebab-case", default)]
 pub struct FileExplorerConfig {
     /// IgnoreOptions
     /// Enables ignoring hidden files.
@@ -293,7 +293,7 @@ where
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default, deny_unknown_fields)]
+#[serde(rename_all = "kebab-case", default)]
 pub struct Config {
     /// Padding to keep between the edge of the screen and the cursor when scrolling. Defaults to 5.
     pub scrolloff: usize,
@@ -439,7 +439,7 @@ pub struct Config {
 
 /// User-facing configuration for `[editor.workspace-trust]`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
-#[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
+#[serde(default, rename_all = "kebab-case")]
 pub struct WorkspaceTrustConfig {
     /// What to trust implicitly without an explicit grant.
     pub level: ImplicitTrustLevel,
@@ -525,7 +525,7 @@ pub enum KittyKeyboardProtocolConfig {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize, Eq, PartialOrd, Ord)]
-#[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
+#[serde(default, rename_all = "kebab-case")]
 pub struct SmartTabConfig {
     pub enable: bool,
     pub supersede_menu: bool,
@@ -541,7 +541,7 @@ impl Default for SmartTabConfig {
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
+#[serde(default, rename_all = "kebab-case")]
 pub struct TerminalConfig {
     pub command: String,
     #[serde(default)]
@@ -594,7 +594,7 @@ pub fn get_terminal_provider() -> Option<TerminalConfig> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
+#[serde(default, rename_all = "kebab-case")]
 pub struct LspConfig {
     /// Enables LSP
     pub enable: bool,
@@ -640,7 +640,7 @@ impl Default for LspConfig {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default, deny_unknown_fields)]
+#[serde(rename_all = "kebab-case", default)]
 pub struct SearchConfig {
     /// Smart case: Case insensitive searching unless pattern contains upper case characters. Defaults to true.
     pub smart_case: bool,
@@ -649,7 +649,7 @@ pub struct SearchConfig {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default, deny_unknown_fields)]
+#[serde(rename_all = "kebab-case", default)]
 pub struct StatusLineConfig {
     pub left: Vec<StatusLineElement>,
     pub center: Vec<StatusLineElement>,
@@ -689,7 +689,7 @@ impl Default for StatusLineConfig {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default, deny_unknown_fields)]
+#[serde(rename_all = "kebab-case", default)]
 pub struct ModeConfig {
     pub normal: String,
     pub insert: String,
@@ -780,6 +780,9 @@ pub enum StatusLineElement {
 
     /// Indicator for when code actions are available
     CodeActionHint,
+
+    #[serde(other)]
+    Unknown,
 }
 
 // Cursor shape is read and used on every rendered frame and so needs
@@ -998,7 +1001,6 @@ pub struct AutoSave {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
 pub struct AutoSaveAfterDelay {
     #[serde(default)]
     /// Enable auto save after delay. Defaults to false.
@@ -1026,7 +1028,7 @@ where
     D: serde::Deserializer<'de>,
 {
     #[derive(Deserialize, Serialize)]
-    #[serde(untagged, deny_unknown_fields, rename_all = "kebab-case")]
+    #[serde(untagged, rename_all = "kebab-case")]
     enum AutoSaveToml {
         EnableFocusLost(bool),
         AutoSave(AutoSave),
@@ -1133,7 +1135,7 @@ pub enum PopupBorderConfig {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
+#[serde(default, rename_all = "kebab-case")]
 pub struct WordCompletion {
     pub enable: bool,
     pub trigger_length: NonZeroU8,

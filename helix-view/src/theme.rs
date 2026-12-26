@@ -52,7 +52,7 @@ impl From<termina::escape::csi::ThemeMode> for Mode {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(untagged, deny_unknown_fields, rename_all = "kebab-case")]
+#[serde(untagged, rename_all = "kebab-case")]
 pub enum Config {
     Constant(String),
     Adaptive {
