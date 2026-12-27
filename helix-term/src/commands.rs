@@ -7938,15 +7938,15 @@ fn select_textobject(cx: &mut Context, objtype: textobject::TextObject) {
                     match ch {
                         'W' => textobject::textobject_word(text, range, objtype, count, false),
                         'Q' => textobject::textobject_word(text, range, objtype, count, true),
-                        'C' => textobject_treesitter("class", range, add_count),
+                        'S' => textobject_treesitter("class", range, add_count),
                         'F' => textobject_treesitter("function", range, add_count),
                         'A' => textobject_treesitter("parameter", range, add_count),
-                        'V' => textobject_treesitter("comment", range, add_count),
-                        'R' => textobject_treesitter("test", range, add_count),
-                        'E' => textobject_treesitter("entry", range, add_count),
-                        'X' => textobject_treesitter("xml-element", range, add_count),
-                        'S' => textobject::textobject_paragraph(text, range, objtype, count),
-                        'D' => textobject::textobject_indentation_level(
+                        'R' => textobject_treesitter("comment", range, add_count),
+                        'E' => textobject_treesitter("test", range, add_count),
+                        'D' => textobject_treesitter("entry", range, add_count),
+                        'C' => textobject_treesitter("xml-element", range, add_count),
+                        'l' => textobject::textobject_paragraph(text, range, objtype, count),
+                        ';' => textobject::textobject_indentation_level(
                             text,
                             range,
                             objtype,
