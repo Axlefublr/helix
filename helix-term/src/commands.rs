@@ -8007,19 +8007,19 @@ fn select_textobject(cx: &mut Context, objtype: textobject::TextObject) {
         _ => return,
     };
     let help_text = [
-        ("W", "Word"),
         ("Q", "WORD"),
-        ("S", "Paragraph"),
-        ("D", "Indentation"),
+        ("W", "Word"),
+        ("E", "Test 󰌪"),
+        ("R", "Comment 󰌪"),
         ("A", "Argument 󰌪"),
-        ("E", "Entry 󰌪"),
+        ("S", "Class 󰌪"),
+        ("D", "Entry 󰌪"),
         ("F", "Function 󰌪"),
-        ("C", "Type 󰌪"),
-        ("R", "Test 󰌪"),
-        ("V", "Comment 󰌪"),
-        ("X", "Tag 󰌪"),
+        ("C", "Tag 󰌪"),
         ("m", "Pair 󰌪"),
         ("g", "Change"),
+        ("l", "Paragraph"),
+        (";", "Indentation"),
     ];
 
     // if cx.editor.config().whichkey {
